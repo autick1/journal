@@ -8,6 +8,7 @@
 	  * двери шкафа и комнаты открываются, ящики комода и тумбочки выдвигаются (подсказка E);
 	  * часы показывают текущее время, маятник качается;
 	  * паровой котёл: вентиль крутится (E), стрелка манометра дрожит и подскакивает, из трубы дым;
+	  * шкаф для ключей: E у ключа — ключ снимается с крючка и попадает в инвентарь (Tool «Ключ 205», атрибут Room = 205);
 	  * звонок портье: нажатие (E или клик) — кнопка уходит вниз и пружинит, купол дрожит, звучит BELL_SOUND;
 	  * в камине горит огонь, лампы, бра и люстра светят, на банкетку можно сесть.
 	Предметы, добавленные в Workspace позже (копии), настраиваются автоматически.
@@ -233,9 +234,62 @@ local PARTS = {
 	["KeyRack_Body"] = "Wood",
 	["KeyRack_Grid"] = "WoodDark",
 	["KeyRack_Plates"] = "Brass",
-	["KeyRack_Letters"] = "Paper",
-	["KeyRack_Keys"] = "Brass",
-	["KeyRack_Tags"] = "Fabric",
+	["KeyRack_Hooks"] = "Brass",
+	["KeyRack_Key101"] = "Brass",
+	["KeyRack_Key101_Tag"] = "Fabric",
+	["KeyRack_Numbers"] = "Black",
+	["KeyRack_Key102"] = "Brass",
+	["KeyRack_Key102_Tag"] = "Fabric",
+	["KeyRack_Key103"] = "Brass",
+	["KeyRack_Key103_Tag"] = "Fabric",
+	["KeyRack_Key104"] = "Brass",
+	["KeyRack_Key104_Tag"] = "Fabric",
+	["KeyRack_Key105"] = "Brass",
+	["KeyRack_Key105_Tag"] = "Fabric",
+	["KeyRack_Key106"] = "Brass",
+	["KeyRack_Key106_Tag"] = "Fabric",
+	["KeyRack_Key107"] = "Brass",
+	["KeyRack_Key107_Tag"] = "Fabric",
+	["KeyRack_Key108"] = "Brass",
+	["KeyRack_Key108_Tag"] = "Fabric",
+	["KeyRack_Key109"] = "Brass",
+	["KeyRack_Key109_Tag"] = "Fabric",
+	["KeyRack_Key201"] = "Brass",
+	["KeyRack_Key201_Tag"] = "Fabric",
+	["KeyRack_Key202"] = "Brass",
+	["KeyRack_Key202_Tag"] = "Fabric",
+	["KeyRack_Key203"] = "Brass",
+	["KeyRack_Key203_Tag"] = "Fabric",
+	["KeyRack_Key204"] = "Brass",
+	["KeyRack_Key204_Tag"] = "Fabric",
+	["KeyRack_Key205"] = "Brass",
+	["KeyRack_Key205_Tag"] = "Fabric",
+	["KeyRack_Key206"] = "Brass",
+	["KeyRack_Key206_Tag"] = "Fabric",
+	["KeyRack_Key207"] = "Brass",
+	["KeyRack_Key207_Tag"] = "Fabric",
+	["KeyRack_Key208"] = "Brass",
+	["KeyRack_Key208_Tag"] = "Fabric",
+	["KeyRack_Key209"] = "Brass",
+	["KeyRack_Key209_Tag"] = "Fabric",
+	["KeyRack_Key301"] = "Brass",
+	["KeyRack_Key301_Tag"] = "Fabric",
+	["KeyRack_Key302"] = "Brass",
+	["KeyRack_Key302_Tag"] = "Fabric",
+	["KeyRack_Key303"] = "Brass",
+	["KeyRack_Key303_Tag"] = "Fabric",
+	["KeyRack_Key304"] = "Brass",
+	["KeyRack_Key304_Tag"] = "Fabric",
+	["KeyRack_Key305"] = "Brass",
+	["KeyRack_Key305_Tag"] = "Fabric",
+	["KeyRack_Key306"] = "Brass",
+	["KeyRack_Key306_Tag"] = "Fabric",
+	["KeyRack_Key307"] = "Brass",
+	["KeyRack_Key307_Tag"] = "Fabric",
+	["KeyRack_Key308"] = "Brass",
+	["KeyRack_Key308_Tag"] = "Fabric",
+	["KeyRack_Key309"] = "Brass",
+	["KeyRack_Key309_Tag"] = "Fabric",
 	["PipeShort_Pipe"] = "Rust",
 	["PipeShort_Bolts"] = "Iron",
 	["PipeStraight_Pipe"] = "Rust",
@@ -308,6 +362,33 @@ local BEHAVIORS = {
 	["Boiler_GaugeNeedle"] = "gauge",
 	["Boiler_Valve"] = "spin",
 	["BoilerDoor_Leaf"] = "hinge",
+	["KeyRack_Key101"] = "takekey",
+	["KeyRack_Key102"] = "takekey",
+	["KeyRack_Key103"] = "takekey",
+	["KeyRack_Key104"] = "takekey",
+	["KeyRack_Key105"] = "takekey",
+	["KeyRack_Key106"] = "takekey",
+	["KeyRack_Key107"] = "takekey",
+	["KeyRack_Key108"] = "takekey",
+	["KeyRack_Key109"] = "takekey",
+	["KeyRack_Key201"] = "takekey",
+	["KeyRack_Key202"] = "takekey",
+	["KeyRack_Key203"] = "takekey",
+	["KeyRack_Key204"] = "takekey",
+	["KeyRack_Key205"] = "takekey",
+	["KeyRack_Key206"] = "takekey",
+	["KeyRack_Key207"] = "takekey",
+	["KeyRack_Key208"] = "takekey",
+	["KeyRack_Key209"] = "takekey",
+	["KeyRack_Key301"] = "takekey",
+	["KeyRack_Key302"] = "takekey",
+	["KeyRack_Key303"] = "takekey",
+	["KeyRack_Key304"] = "takekey",
+	["KeyRack_Key305"] = "takekey",
+	["KeyRack_Key306"] = "takekey",
+	["KeyRack_Key307"] = "takekey",
+	["KeyRack_Key308"] = "takekey",
+	["KeyRack_Key309"] = "takekey",
 	["PipeValve_Valve"] = "spin",
 	["PipeGauge_GaugeNeedle"] = "gauge"
 }
@@ -490,6 +571,34 @@ local function thinAxis(part)                -- ось «из плоскости
 	return part.CFrame:VectorToWorldSpace(ax)
 end
 
+local function setupTakeKey(model, key)          -- ключ на крючке: взять в инвентарь
+	local num = key.Name:match("Key(%d+)$")
+	local group = groupOf(model, key.Name)          -- сам ключ + бирка (KeyNNN_Tag)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText, prompt.ObjectText = "Взять ключ", "Номер " .. tostring(num)
+	prompt.MaxActivationDistance, prompt.RequiresLineOfSight, prompt.HoldDuration = 6, false, 0.25
+	prompt.Parent = key
+	prompt.Triggered:Connect(function(player)
+		if not prompt.Enabled then return end
+		prompt.Enabled = false
+		for _, p in ipairs(group) do p.Transparency = 1 end
+		local tool = Instance.new("Tool")
+		tool.Name = "Ключ " .. tostring(num)
+		tool.ToolTip = "Ключ от номера " .. tostring(num)
+		tool.CanBeDropped = true
+		tool:SetAttribute("Room", tonumber(num))
+		local h = key:Clone()
+		h.Name = "Handle"
+		h.Transparency, h.Anchored, h.CanCollide, h.Massless = 0, false, false, true
+		for _, ch in ipairs(h:GetChildren()) do
+			if ch:IsA("ProximityPrompt") then ch:Destroy() end
+		end
+		h.Parent = tool
+		tool.Parent = player:FindFirstChildOfClass("Backpack") or player
+		key:SetAttribute("TakenBy", player.Name)
+	end)
+end
+
 local function setupSpin(model, main)             -- вентиль: полтора оборота по E, «давление» растёт
 	local axis = thinAxis(main)
 	local c0 = main.CFrame
@@ -604,6 +713,10 @@ local function setupModel(model)
 	end
 	for name, kind in pairs(BEHAVIORS) do          -- часы: стрелки и маятник
 		if kind == "hour" and model:FindFirstChild(name, true) then setupClock(model, itemOf(name)) end
+		if kind == "takekey" then
+			local b = model:FindFirstChild(name, true)
+			if b then setupTakeKey(model, b) end
+		end
 		if kind == "spin" then
 			local b = model:FindFirstChild(name, true)
 			if b then setupSpin(model, b) end

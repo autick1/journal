@@ -620,9 +620,11 @@ def bench(it):
             it.add("Buttons", "FabricDark", bm_sphere(0.012, 8, 6), (x, y, 0.481), scale=(1, 1, 0.5))
 
 
-def text_mesh(text, size, depth):
+def text_mesh(text, size, depth, res=None):
     cu = bpy.data.curves.new("txt", 'FONT')
     cu.body, cu.size, cu.extrude = text, size, depth
+    if res is not None:
+        cu.resolution_u = res                            # меньше сегментов на изгибах букв
     cu.align_x, cu.align_y = 'CENTER', 'CENTER'
     o = bpy.data.objects.new("txt", cu)
     bpy.context.scene.collection.objects.link(o)
@@ -1930,23 +1932,27 @@ def key_rack(it):
             pl = [(xc - 0.03, zp - 0.008), (xc + 0.03, zp - 0.008), (xc + 0.036, zp - 0.001), (xc + 0.036, zp + 0.006),
                   (xc + 0.03, zp + 0.013), (xc - 0.03, zp + 0.013), (xc - 0.036, zp + 0.006), (xc - 0.036, zp - 0.001)]
             it.prism("Plates", "Brass", pl, uF - 0.016, uF - 0.01)
-    # письма и ключи в некоторых ячейках
-    rnd = random.Random(21)
+    # в каждой ячейке — крючок с ключом и биркой; на табличке номер комнаты (ряды снизу вверх: 1-й, 2-й, 3-й этаж)
     for r in range(rows):
+        zp = gz0 + r * rh + 0.004
         for c in range(cols):
+            num = (r + 1) * 100 + c + 1
             xc, zb = gx0 + (c + 0.5) * cw, gz0 + r * rh + 0.012
-            roll = rnd.random()
-            if roll < 0.35:                               # стопка писем, чуть наклонена
-                for k in range(rnd.randint(1, 3)):
-                    it.box_at("Letters", "Paper", (cw * 0.7, 0.004, rh * 0.55),
-                              (xc + rnd.uniform(-0.01, 0.01), uB - 0.05 - k * 0.006, zb + rh * 0.28),
-                              (math.radians(rnd.uniform(-8, -3)), 0, math.radians(rnd.uniform(-4, 4))), bev=0)
-            elif roll < 0.6:                              # ключ на крючке с биркой
-                it.cyl("Keys", "Brass", 0.003, 0.03, (xc, uB - 0.06, zb + rh * 0.75), (PI / 2, 0, 0), segs=6)
-                it.add("Keys", "Brass", bm_torus(0.012, 0.003, 12, 4), (xc, uB - 0.075, zb + rh * 0.62), (0, PI / 2, 0))
-                it.bx("Keys", "Brass", (xc - 0.003, xc + 0.003), (uB - 0.078, uB - 0.072), (zb + rh * 0.38, zb + rh * 0.6), 0)
-                it.bx("Keys", "Brass", (xc, xc + 0.012), (uB - 0.078, uB - 0.072), (zb + rh * 0.38, zb + rh * 0.42), 0)
-                it.bx("Tags", "Fabric", (xc - 0.012, xc + 0.012), (uB - 0.08, uB - 0.077), (zb + rh * 0.08, zb + rh * 0.34), 0.002)
+            hz = zb + rh * 0.8                                    # крючок
+            it.cyl("Hooks", "Brass", 0.0035, 0.06, (xc, uB - 0.07, hz), (PI / 2, 0, 0), segs=6)
+            it.cyl("Hooks", "Brass", 0.0035, 0.014, (xc, uB - 0.1, hz + 0.006), segs=6)
+            K = f"Key{num}"                                       # ключ: кольцо, стержень, бородка
+            it.add(K, "Brass", bm_torus(0.011, 0.0028, 14, 4), (xc, uB - 0.098, hz - 0.008), (0, PI / 2, 0))
+            it.bx(K, "Brass", (xc - 0.0035, xc + 0.0035), (uB - 0.101, uB - 0.095), (hz - 0.075, hz - 0.019), 0.001)
+            it.bx(K, "Brass", (xc, xc + 0.014), (uB - 0.101, uB - 0.095), (hz - 0.075, hz - 0.065), 0.001)
+            it.bx(K, "Brass", (xc, xc + 0.009), (uB - 0.101, uB - 0.095), (hz - 0.06, hz - 0.052), 0.001)
+            it.add(K, "Brass", bm_cyl(0.008, 0.006, 10), (xc, uB - 0.098, hz - 0.019), (PI / 2, 0, 0))
+            tag = [(xc - 0.012, hz - 0.085), (xc + 0.012, hz - 0.085), (xc + 0.012, hz - 0.13), (xc, hz - 0.142), (xc - 0.012, hz - 0.13)]
+            it.prism(f"{K}_Tag", "Fabric", tag, uB - 0.102, uB - 0.096)
+            it.behaviors.append((f"{it.name}_{K}", "takekey"))
+            tm = text_mesh(str(num), 0.0115, 0.0, res=2)          # номер на латунной табличке (плоский)
+            it.add("Numbers", "Black", tm, (xc, uF - 0.0168, zp + 0.0025), (PI / 2, 0, 0))
+
     # фриз и карниз
     it.bx(B, M, (-W, W), (uF - 0.02, uB), (1.78, 1.9), 0.004)
     it.bx(B, M, (-W - 0.03, W + 0.03), (uF - 0.05, uB + 0.01), (1.9, 1.93), 0.005)

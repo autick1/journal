@@ -8,6 +8,7 @@
 	  * двери шкафа и комнаты открываются, ящики комода и тумбочки выдвигаются (подсказка E);
 	  * часы показывают текущее время, маятник качается;
 	  * паровой котёл: вентиль крутится (E), стрелка манометра дрожит и подскакивает, из трубы дым;
+	  * шкаф для ключей: E у ключа — ключ снимается с крючка и попадает в инвентарь (Tool «Ключ 205», атрибут Room = 205);
 	  * звонок портье: нажатие (E или клик) — кнопка уходит вниз и пружинит, купол дрожит, звучит BELL_SOUND;
 	  * в камине горит огонь, лампы, бра и люстра светят, на банкетку можно сесть.
 	Предметы, добавленные в Workspace позже (копии), настраиваются автоматически.
@@ -211,6 +212,34 @@ local function thinAxis(part)                -- ось «из плоскости
 	return part.CFrame:VectorToWorldSpace(ax)
 end
 
+local function setupTakeKey(model, key)          -- ключ на крючке: взять в инвентарь
+	local num = key.Name:match("Key(%d+)$")
+	local group = groupOf(model, key.Name)          -- сам ключ + бирка (KeyNNN_Tag)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText, prompt.ObjectText = "Взять ключ", "Номер " .. tostring(num)
+	prompt.MaxActivationDistance, prompt.RequiresLineOfSight, prompt.HoldDuration = 6, false, 0.25
+	prompt.Parent = key
+	prompt.Triggered:Connect(function(player)
+		if not prompt.Enabled then return end
+		prompt.Enabled = false
+		for _, p in ipairs(group) do p.Transparency = 1 end
+		local tool = Instance.new("Tool")
+		tool.Name = "Ключ " .. tostring(num)
+		tool.ToolTip = "Ключ от номера " .. tostring(num)
+		tool.CanBeDropped = true
+		tool:SetAttribute("Room", tonumber(num))
+		local h = key:Clone()
+		h.Name = "Handle"
+		h.Transparency, h.Anchored, h.CanCollide, h.Massless = 0, false, false, true
+		for _, ch in ipairs(h:GetChildren()) do
+			if ch:IsA("ProximityPrompt") then ch:Destroy() end
+		end
+		h.Parent = tool
+		tool.Parent = player:FindFirstChildOfClass("Backpack") or player
+		key:SetAttribute("TakenBy", player.Name)
+	end)
+end
+
 local function setupSpin(model, main)             -- вентиль: полтора оборота по E, «давление» растёт
 	local axis = thinAxis(main)
 	local c0 = main.CFrame
@@ -325,6 +354,10 @@ local function setupModel(model)
 	end
 	for name, kind in pairs(BEHAVIORS) do          -- часы: стрелки и маятник
 		if kind == "hour" and model:FindFirstChild(name, true) then setupClock(model, itemOf(name)) end
+		if kind == "takekey" then
+			local b = model:FindFirstChild(name, true)
+			if b then setupTakeKey(model, b) end
+		end
 		if kind == "spin" then
 			local b = model:FindFirstChild(name, true)
 			if b then setupSpin(model, b) end
