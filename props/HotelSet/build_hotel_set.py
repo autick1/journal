@@ -1885,6 +1885,75 @@ def reception_counter(it):
         it.bx(B, M, (x - 0.012, x + 0.012), (yB, yB + 0.32), (0.16, 0.7), 0.002)
 
 
+def key_rack(it):
+    """Шкаф ресепшена с ячейками для ключей и почты: тумба с 3 филёнками, полка, сетка 9×3 ячеек
+    с латунными табличками, боковые башенки с филёнками, фриз и карниз; в ячейках письма и ключи."""
+    B, M = "Body", "Wood"
+    W = 1.2
+    yF, yB = -0.225, 0.225                               # тумба
+    uF, uB = -0.08, 0.16                                 # верхняя часть (мельче)
+    # тумба
+    it.bx(B, M, (-W - 0.02, W + 0.02), (yF - 0.02, yB), (0.0, 0.07), 0.006)
+    it.bx(B, M, (-W, W), (yF, yB), (0.07, 0.85))
+    xs = [-W + 0.06, -0.4, 0.4, W - 0.06]
+    for a, b in zip(xs, xs[1:]):
+        raised_panel(it, B, M, (a + 0.05, b - 0.05), (0.13, 0.78), yF, -1, frame=0.045)
+    for x in xs:
+        it.bx(B, M, (x - 0.035, x + 0.035), (yF - 0.012, yF), (0.07, 0.85), 0.003)
+    it.bx(B, M, (-W - 0.04, W + 0.04), (yF - 0.04, yB + 0.01), (0.85, 0.9), 0.008, 2)   # полка-подоконник
+    # верх: задник, боковины, башенки с филёнками
+    it.bx(B, M, (-W, W), (uB - 0.02, uB), (0.9, 1.78))
+    for s in (-1, 1):
+        it.bx(B, M, sorted((s * 0.79, s * W)), (uF, uB - 0.02), (0.9, 1.78))
+        raised_panel(it, B, M, sorted((s * 0.85, s * (W - 0.11))), (0.97, 1.66), uF, -1, frame=0.04)
+        it.bx(B, M, sorted((s * 0.72, s * 0.8)), (uF - 0.012, uB - 0.022), (0.9, 1.78), 0.003)  # стойки у сетки
+    # сетка ячеек 9×3
+    gx0, gx1, gz0, gz1 = -0.72, 0.72, 0.97, 1.66
+    G = "Grid"
+    it.bx(G, "WoodDark", (gx0, gx1), (uB - 0.04, uB - 0.02), (gz0, gz1))                     # тёмный задник ячеек
+    it.add(B, M, rect_ring(gx0 - 0.03, gx1 + 0.03, gz0 - 0.03, gz1 + 0.03, 0.035, uF - 0.015, uB - 0.02))
+    cols, rows = 9, 3
+    cw, rh = (gx1 - gx0) / cols, (gz1 - gz0) / rows
+    for c in range(1, cols):
+        x = gx0 + c * cw
+        it.bx(G, "WoodDark", (x - 0.008, x + 0.008), (uF, uB - 0.04), (gz0, gz1))
+    for r in range(1, rows):
+        z = gz0 + r * rh
+        it.bx(G, "WoodDark", (gx0, gx1), (uF, uB - 0.04), (z - 0.01, z + 0.01))
+        it.bx(B, M, (gx0, gx1), (uF - 0.01, uF + 0.01), (z - 0.016, z + 0.006), 0.003)       # кромка полочки
+    it.bx(B, M, (gx0, gx1), (uF - 0.01, uF + 0.01), (gz0 - 0.004, gz0 + 0.016), 0.003)
+    # латунные таблички под каждой ячейкой (кроме верхнего ряда — под ним кромка рамы)
+    for r in range(rows):
+        zp = gz0 + r * rh + 0.004
+        for c in range(cols):
+            xc = gx0 + (c + 0.5) * cw
+            pl = [(xc - 0.03, zp - 0.008), (xc + 0.03, zp - 0.008), (xc + 0.036, zp - 0.001), (xc + 0.036, zp + 0.006),
+                  (xc + 0.03, zp + 0.013), (xc - 0.03, zp + 0.013), (xc - 0.036, zp + 0.006), (xc - 0.036, zp - 0.001)]
+            it.prism("Plates", "Brass", pl, uF - 0.016, uF - 0.01)
+    # письма и ключи в некоторых ячейках
+    rnd = random.Random(21)
+    for r in range(rows):
+        for c in range(cols):
+            xc, zb = gx0 + (c + 0.5) * cw, gz0 + r * rh + 0.012
+            roll = rnd.random()
+            if roll < 0.35:                               # стопка писем, чуть наклонена
+                for k in range(rnd.randint(1, 3)):
+                    it.box_at("Letters", "Paper", (cw * 0.7, 0.004, rh * 0.55),
+                              (xc + rnd.uniform(-0.01, 0.01), uB - 0.05 - k * 0.006, zb + rh * 0.28),
+                              (math.radians(rnd.uniform(-8, -3)), 0, math.radians(rnd.uniform(-4, 4))), bev=0)
+            elif roll < 0.6:                              # ключ на крючке с биркой
+                it.cyl("Keys", "Brass", 0.003, 0.03, (xc, uB - 0.06, zb + rh * 0.75), (PI / 2, 0, 0), segs=6)
+                it.add("Keys", "Brass", bm_torus(0.012, 0.003, 12, 4), (xc, uB - 0.075, zb + rh * 0.62), (0, PI / 2, 0))
+                it.bx("Keys", "Brass", (xc - 0.003, xc + 0.003), (uB - 0.078, uB - 0.072), (zb + rh * 0.38, zb + rh * 0.6), 0)
+                it.bx("Keys", "Brass", (xc, xc + 0.012), (uB - 0.078, uB - 0.072), (zb + rh * 0.38, zb + rh * 0.42), 0)
+                it.bx("Tags", "Fabric", (xc - 0.012, xc + 0.012), (uB - 0.08, uB - 0.077), (zb + rh * 0.08, zb + rh * 0.34), 0.002)
+    # фриз и карниз
+    it.bx(B, M, (-W, W), (uF - 0.02, uB), (1.78, 1.9), 0.004)
+    it.bx(B, M, (-W - 0.03, W + 0.03), (uF - 0.05, uB + 0.01), (1.9, 1.93), 0.005)
+    it.bx(B, M, (-W - 0.06, W + 0.06), (uF - 0.08, uB + 0.02), (1.93, 1.97), 0.008, 2)
+    it.bx(B, M, (-W - 0.08, W + 0.08), (uF - 0.1, uB + 0.03), (1.97, 2.0), 0.006)
+
+
 ITEMS = [
     ("Wardrobe", wardrobe), ("Bookcase", bookcase), ("LuggageCart", luggage_cart), ("CoatRack", coat_rack),
     ("Plant", plant), ("Suitcase", lambda it: suitcase(it, "", (0.8, 0.42, 0.5), (0, 0, 0))),
@@ -1897,6 +1966,7 @@ ITEMS = [
     ("FacetClock", facet_clock), ("ReceptionDesk", reception_desk), ("DeskBell", desk_bell_item),
     ("GrandChandelier", grand_chandelier), ("Locker", locker),
     ("Boiler", boiler), ("BoilerDoor", boiler_door), ("ReceptionCounter", reception_counter),
+    ("KeyRack", key_rack),
     ("PipeShort", pipe_straight(0.5)), ("PipeStraight", pipe_straight(1.0)), ("PipeLong", pipe_straight(2.0)),
     ("PipeElbow", pipe_elbow), ("PipeTee", pipe_tee), ("PipeCross", pipe_cross), ("PipeU", pipe_u),
     ("PipeS", pipe_s), ("PipeValve", pipe_valve), ("PipeGauge", pipe_gauge), ("PipeReducer", pipe_reducer),
@@ -1913,7 +1983,7 @@ RU = {"Wardrobe": "Шкаф", "Bookcase": "Книжный шкаф", "LuggageCar
       "ReceptionDesk": "Стол-стойка", "DeskBell": "Звонок портье",
       "GrandChandelier": "Люстра с абажурами",
       "Locker": "Металлический шкафчик", "Boiler": "Паровой котёл",
-      "BoilerDoor": "Дверь котельной", "ReceptionCounter": "Стойка ресепшена", "PipeShort": "Труба 0.5 м", "PipeStraight": "Труба 1 м", "PipeLong": "Труба 2 м",
+      "BoilerDoor": "Дверь котельной", "ReceptionCounter": "Стойка ресепшена", "KeyRack": "Шкаф для ключей", "PipeShort": "Труба 0.5 м", "PipeStraight": "Труба 1 м", "PipeLong": "Труба 2 м",
       "PipeElbow": "Колено 90°", "PipeTee": "Тройник", "PipeCross": "Крестовина", "PipeU": "U-труба", "PipeS": "S-отвод",
       "PipeValve": "Труба с вентилем", "PipeGauge": "Труба с манометром", "PipeReducer": "Переходник",
       "PipeCap": "Заглушка", "PipeStand": "Опора", "PipeBracket": "Настенный хомут", "PipeVent": "Выпуск пара"}
@@ -2068,7 +2138,7 @@ ROWS = [["Wardrobe", "Bookcase", "LuggageCart", "CoatRack", "Plant", "Suitcase",
         ["Fireplace", "Clock", "Mirror", "LuggageRack", "Curtains", "WallPanel"],
         ["Chandelier", "Sconce", "RoundTable", "RectTable", "Rug", "GrandClock", "WallClock", "FacetClock"],
         ["ReceptionDesk", "DeskBell", "GrandChandelier", "Locker", "Boiler", "BoilerDoor"],
-        ["ReceptionCounter"],
+        ["ReceptionCounter", "KeyRack"],
         ["PipeShort", "PipeStraight", "PipeLong", "PipeElbow", "PipeTee", "PipeCross", "PipeU", "PipeS"],
         ["PipeValve", "PipeGauge", "PipeReducer", "PipeCap", "PipeStand", "PipeBracket", "PipeVent"]]
 
