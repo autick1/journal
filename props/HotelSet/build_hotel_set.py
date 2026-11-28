@@ -1836,6 +1836,55 @@ def boiler_door(it):
     it.behaviors.append((f"{it.name}_{L}", "hinge"))
 
 
+def plan_prism(it, part, mat, poly, z0, z1):
+    """Многоугольник в плане (x, y), выдавленный по высоте z0..z1."""
+    it.add(part, mat, bm_prism(poly, -z1, -z0), rot=(-PI / 2, 0, 0))
+
+
+def reception_counter(it):
+    """П-образная стойка ресепшена: длинный фасад с большой филёнкой, угловые пилястры со скосами,
+    толстая столешница со срезанными углами, боковые «крылья» назад, внутри полка."""
+    B, M = "Body", "Wood"
+    W, yF, yB, yR = 1.4, -0.35, 0.2, 0.9                 # полуширина, фасад, тыл фасадной части, конец крыльев
+    xi = 0.85                                            # внутренняя грань крыльев
+    # цоколь (П-образный, со скосами на передних углах)
+    plan_prism(it, B, M, [(-1.38, -0.39), (1.38, -0.39), (1.44, -0.33), (1.44, 0.92), (xi - 0.03, 0.92), (xi - 0.03, yB + 0.02),
+                          (-xi + 0.03, yB + 0.02), (-xi + 0.03, 0.92), (-1.44, 0.92), (-1.44, -0.33)], 0.0, 0.11)
+    plan_prism(it, B, M, [(-1.37, -0.375), (1.37, -0.375), (1.425, -0.32), (1.425, 0.905), (xi - 0.015, 0.905), (xi - 0.015, yB + 0.005),
+                          (-xi + 0.015, yB + 0.005), (-xi + 0.015, 0.905), (-1.425, 0.905), (-1.425, -0.32)], 0.11, 0.14)
+    # корпус: фасадная часть и два крыла
+    it.bx(B, M, (-W, W), (yF, yB), (0.14, 0.99))
+    for s in (-1, 1):
+        it.bx(B, M, sorted((s * xi, s * W)), (yB - 0.01, yR), (0.14, 0.99))
+    # пилястры на передних углах (со скосом) и их тумбы-базы
+    for s in (-1, 1):
+        pil = [(1.2, -0.39), (1.37, -0.39), (1.44, -0.32), (1.44, -0.12), (1.4, -0.12), (1.4, -0.35), (1.2, -0.35)]
+        base = [(1.17, -0.42), (1.38, -0.42), (1.47, -0.33), (1.47, -0.09), (1.4, -0.09), (1.4, -0.35), (1.17, -0.35)]
+        mir = lambda pts: [(s * x, y) for x, y in pts] if s > 0 else [(s * x, y) for x, y in reversed(pts)]
+        plan_prism(it, B, M, mir(pil), 0.14, 0.97)
+        plan_prism(it, B, M, mir(base), 0.0, 0.19)
+        plan_prism(it, B, M, mir([(x, y - 0.01) for x, y in pil]), 0.93, 0.97)            # капитель
+    # большая филёнка на фасаде + фриз под столешницей
+    raised_panel(it, B, M, (-1.16, 1.16), (0.22, 0.86), yF, -1, frame=0.055)
+    it.bx(B, M, (-1.2, 1.2), (yF - 0.012, yF), (0.89, 0.97), 0.004)
+    # филёнки на внешних боках крыльев и на их торцах
+    for s in (-1, 1):
+        raised_panel_side(it, B, M, (-0.05, yR - 0.08), (0.22, 0.86), s * W, s, frame=0.045)
+        raised_panel(it, B, M, sorted((s * (xi + 0.05), s * (W - 0.05))), (0.22, 0.86), yR, 1, frame=0.04)
+    # столешница: толстая, П-образная, срезанные передние углы, профильный карниз под ней
+    top = [(-1.37, -0.43), (1.37, -0.43), (1.48, -0.32), (1.48, 0.95), (xi - 0.05, 0.95), (xi - 0.05, yB + 0.05),
+           (-xi + 0.05, yB + 0.05), (-xi + 0.05, 0.95), (-1.48, 0.95), (-1.48, -0.32)]
+    plan_prism(it, B, M, top, 1.02, 1.1)
+    cor = [(-1.36, -0.4), (1.36, -0.4), (1.45, -0.31), (1.45, 0.92), (xi - 0.02, 0.92), (xi - 0.02, yB + 0.02),
+           (-xi + 0.02, yB + 0.02), (-xi + 0.02, 0.92), (-1.45, 0.92), (-1.45, -0.31)]
+    plan_prism(it, B, M, cor, 0.97, 1.02)
+    # внутри (рабочая сторона): полка, перегородки, нижняя полка
+    it.bx(B, M, (-xi, xi), (yB, yB + 0.32), (0.7, 0.725), 0.003)
+    it.bx(B, M, (-xi, xi), (yB, yB + 0.32), (0.14, 0.16), 0.003)
+    for x in (-0.3, 0.3):
+        it.bx(B, M, (x - 0.012, x + 0.012), (yB, yB + 0.32), (0.16, 0.7), 0.002)
+
+
 ITEMS = [
     ("Wardrobe", wardrobe), ("Bookcase", bookcase), ("LuggageCart", luggage_cart), ("CoatRack", coat_rack),
     ("Plant", plant), ("Suitcase", lambda it: suitcase(it, "", (0.8, 0.42, 0.5), (0, 0, 0))),
@@ -1847,7 +1896,7 @@ ITEMS = [
     ("RectTable", rect_table), ("GrandClock", grand_clock), ("WallClock", wall_clock),
     ("FacetClock", facet_clock), ("ReceptionDesk", reception_desk), ("DeskBell", desk_bell_item),
     ("GrandChandelier", grand_chandelier), ("Locker", locker),
-    ("Boiler", boiler), ("BoilerDoor", boiler_door),
+    ("Boiler", boiler), ("BoilerDoor", boiler_door), ("ReceptionCounter", reception_counter),
     ("PipeShort", pipe_straight(0.5)), ("PipeStraight", pipe_straight(1.0)), ("PipeLong", pipe_straight(2.0)),
     ("PipeElbow", pipe_elbow), ("PipeTee", pipe_tee), ("PipeCross", pipe_cross), ("PipeU", pipe_u),
     ("PipeS", pipe_s), ("PipeValve", pipe_valve), ("PipeGauge", pipe_gauge), ("PipeReducer", pipe_reducer),
@@ -1864,7 +1913,7 @@ RU = {"Wardrobe": "Шкаф", "Bookcase": "Книжный шкаф", "LuggageCar
       "ReceptionDesk": "Стол-стойка", "DeskBell": "Звонок портье",
       "GrandChandelier": "Люстра с абажурами",
       "Locker": "Металлический шкафчик", "Boiler": "Паровой котёл",
-      "BoilerDoor": "Дверь котельной", "PipeShort": "Труба 0.5 м", "PipeStraight": "Труба 1 м", "PipeLong": "Труба 2 м",
+      "BoilerDoor": "Дверь котельной", "ReceptionCounter": "Стойка ресепшена", "PipeShort": "Труба 0.5 м", "PipeStraight": "Труба 1 м", "PipeLong": "Труба 2 м",
       "PipeElbow": "Колено 90°", "PipeTee": "Тройник", "PipeCross": "Крестовина", "PipeU": "U-труба", "PipeS": "S-отвод",
       "PipeValve": "Труба с вентилем", "PipeGauge": "Труба с манометром", "PipeReducer": "Переходник",
       "PipeCap": "Заглушка", "PipeStand": "Опора", "PipeBracket": "Настенный хомут", "PipeVent": "Выпуск пара"}
@@ -2019,6 +2068,7 @@ ROWS = [["Wardrobe", "Bookcase", "LuggageCart", "CoatRack", "Plant", "Suitcase",
         ["Fireplace", "Clock", "Mirror", "LuggageRack", "Curtains", "WallPanel"],
         ["Chandelier", "Sconce", "RoundTable", "RectTable", "Rug", "GrandClock", "WallClock", "FacetClock"],
         ["ReceptionDesk", "DeskBell", "GrandChandelier", "Locker", "Boiler", "BoilerDoor"],
+        ["ReceptionCounter"],
         ["PipeShort", "PipeStraight", "PipeLong", "PipeElbow", "PipeTee", "PipeCross", "PipeU", "PipeS"],
         ["PipeValve", "PipeGauge", "PipeReducer", "PipeCap", "PipeStand", "PipeBracket", "PipeVent"]]
 

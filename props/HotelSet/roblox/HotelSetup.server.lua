@@ -229,6 +229,7 @@ local PARTS = {
 	["BoilerDoor_Leaf_Grille"] = "Iron",
 	["BoilerDoor_Leaf_Handle"] = "RedPaint",
 	["BoilerDoor_Hinges"] = "Iron",
+	["ReceptionCounter_Body"] = "Wood",
 	["PipeShort_Pipe"] = "Rust",
 	["PipeShort_Bolts"] = "Iron",
 	["PipeStraight_Pipe"] = "Rust",
