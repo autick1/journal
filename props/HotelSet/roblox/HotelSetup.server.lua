@@ -395,6 +395,8 @@ local BEHAVIORS = {
 
 local LABELS = {
 	Wardrobe = "Шкаф", Dresser = "Комод", Nightstand = "Тумбочка", Door = "Дверь", ReceptionDesk = "Стол", Locker = "Шкафчик", BoilerDoor = "Дверь котельной",
+	FridgeDoors = "Холодильник", MiniFridge = "Холодильник", FreezerBlue = "Морозильник",
+	FreezerIceCream = "Морозильник", StaffDoor = "Дверь",
 }
 
 local TweenService = game:GetService("TweenService")
@@ -459,6 +461,13 @@ local function slideFn(model, main)
 	local body = bodyOf(model, main.Name) or main
 	local _, front, depth = axes(body, main)
 	return function(alpha) return CFrame.new(front * depth * 0.75 * alpha) end
+end
+
+local function slideLatFn(model, main)            -- крышка морозильника: сдвиг вбок, к центру
+	local body = bodyOf(model, main.Name) or main
+	local lat, _, _, width = axes(body, main)
+	local side = ((main.Position - body.Position):Dot(lat) > 0) and -1 or 1
+	return function(alpha) return CFrame.new(lat * side * width * 0.85 * alpha) end
 end
 
 local function makeMover(main, group, fn, label)
@@ -646,8 +655,39 @@ local function setupGauge(model, needle)          -- стрелка маноме
 	end)
 end
 
+local function setupPan(model, head)              -- камера наблюдения: медленно «осматривает» зал
+	local c0 = head.CFrame
+	local pivot = head.Position
+	local mount = model:FindFirstChild(itemOf(head.Name) .. "_Body", true)
+	if mount then pivot = mount.Position + (head.Position - mount.Position) * 0.35 end
+	RunService.Heartbeat:Connect(function()
+		local a = math.rad(35) * math.sin(os.clock() * 0.35)
+		head.CFrame = CFrame.new(pivot) * CFrame.Angles(0, a, 0) * CFrame.new(-pivot) * c0
+	end)
+end
+
+local function setupAlarm(model, light)           -- антикражные ворота: мигают красным, когда рядом игрок
+	local base = light.Color
+	RunService.Heartbeat:Connect(function()
+		local near = false
+		for _, pl in ipairs(game:GetService("Players"):GetPlayers()) do
+			local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and (hrp.Position - light.Position).Magnitude < 7 then near = true end
+		end
+		if near and (os.clock() * 4) % 1 < 0.5 then
+			light.Color = Color3.fromRGB(255, 30, 30)
+		else
+			light.Color = base
+		end
+	end)
+end
+
 local function decorate(p)
-	if p.Name:match("_Shades?$") or p.Name:match("_Flames$") then
+	if p.Name:match("_Glow$") then                         -- подсветка холодильников и вывесок
+		local l = Instance.new("PointLight")
+		l.Color, l.Brightness, l.Range = Color3.fromRGB(215, 235, 255), 1.2, 10
+		l.Parent = p
+	elseif p.Name:match("_Shades?$") or p.Name:match("_Flames$") then
 		local l = Instance.new("PointLight")
 		l.Color, l.Brightness, l.Range, l.Shadows = Color3.fromRGB(255, 190, 120), 1.6, 16, true
 		l.Parent = p
@@ -705,14 +745,23 @@ local function setupModel(model)
 	end
 	for name, kind in pairs(BEHAVIORS) do
 		local main = model:FindFirstChild(name, true)
-		if main and (kind == "hinge" or kind == "slide") then
+		if main and (kind == "hinge" or kind == "slide" or kind == "slidelat") then
 			local group = groupOf(model, name)
-			local fn = (kind == "hinge") and hingeFn(model, main, group) or slideFn(model, main)
+			local fn = (kind == "hinge") and hingeFn(model, main, group)
+				or (kind == "slide") and slideFn(model, main) or slideLatFn(model, main)
 			makeMover(main, group, fn, LABELS[itemOf(name)] or itemOf(name))
 		end
 	end
 	for name, kind in pairs(BEHAVIORS) do          -- часы: стрелки и маятник
 		if kind == "hour" and model:FindFirstChild(name, true) then setupClock(model, itemOf(name)) end
+		if kind == "pan" then
+			local b = model:FindFirstChild(name, true)
+			if b then setupPan(model, b) end
+		end
+		if kind == "alarm" then
+			local b = model:FindFirstChild(name, true)
+			if b then setupAlarm(model, b) end
+		end
 		if kind == "takekey" then
 			local b = model:FindFirstChild(name, true)
 			if b then setupTakeKey(model, b) end
