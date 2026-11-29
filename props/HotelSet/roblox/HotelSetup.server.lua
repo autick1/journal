@@ -396,7 +396,7 @@ local BEHAVIORS = {
 local LABELS = {
 	Wardrobe = "Шкаф", Dresser = "Комод", Nightstand = "Тумбочка", Door = "Дверь", ReceptionDesk = "Стол", Locker = "Шкафчик", BoilerDoor = "Дверь котельной",
 	FridgeDoors = "Холодильник", MiniFridge = "Холодильник", FreezerBlue = "Морозильник",
-	FreezerIceCream = "Морозильник", StaffDoor = "Дверь",
+	FreezerIceCream = "Морозильник", StaffDoor = "Дверь", Lockers = "Шкафчик",
 }
 
 local TweenService = game:GetService("TweenService")
@@ -682,8 +682,75 @@ local function setupAlarm(model, light)           -- антикражные во
 	end)
 end
 
+local MAX_PLAYERS = 8                              -- для экрана «Ожидание игроков»
+
+local function setupPlayerCount(model, counter)  -- экран лобби: живой счётчик игроков «N / 8»
+	local display = model:FindFirstChild(itemOf(counter.Name) .. "_Display", true)
+	if not display then return end
+	counter.Transparency = 1                          -- статичную надпись «0 / 8» заменяем живой
+	local n = thinAxis(display)
+	if (counter.Position - display.Position):Dot(n) < 0 then n = -n end
+	local lv = display.CFrame:VectorToObjectSpace(n)
+	local ax, ay, az = math.abs(lv.X), math.abs(lv.Y), math.abs(lv.Z)
+	local face
+	if az >= ax and az >= ay then face = (lv.Z < 0) and Enum.NormalId.Front or Enum.NormalId.Back
+	elseif ax >= ay then face = (lv.X > 0) and Enum.NormalId.Right or Enum.NormalId.Left
+	else face = (lv.Y > 0) and Enum.NormalId.Top or Enum.NormalId.Bottom end
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 60, 0
+	gui.Parent = display
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size, label.Position = UDim2.fromScale(0.6, 0.22), UDim2.fromScale(0.2, 0.6)
+	label.TextScaled, label.Font, label.TextColor3 = true, Enum.Font.GothamBold, Color3.fromRGB(245, 240, 230)
+	label.Parent = gui
+	local Players = game:GetService("Players")
+	local function refresh()
+		label.Text = string.format("%d / %d", #Players:GetPlayers(), MAX_PLAYERS)
+	end
+	Players.PlayerAdded:Connect(refresh)
+	Players.PlayerRemoving:Connect(function() task.defer(refresh) end)
+	refresh()
+end
+
+local function setupVend(model, slot)              -- автомат: E — выпадает банка
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText, prompt.ObjectText = "Купить", "Автомат"
+	prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 7, false
+	prompt.Parent = slot
+	local colors = { Color3.fromRGB(210, 40, 40), Color3.fromRGB(40, 100, 210), Color3.fromRGB(50, 170, 70), Color3.fromRGB(240, 200, 40) }
+	local busy = false
+	prompt.Triggered:Connect(function()
+		if busy then return end
+		busy = true
+		task.wait(0.6)
+		local can = Instance.new("Part")
+		can.Shape = Enum.PartType.Cylinder
+		can.Size = Vector3.new(0.45, 0.25, 0.25)
+		can.Color, can.Material = colors[math.random(#colors)], Enum.Material.Metal
+		can.CFrame = slot.CFrame * CFrame.Angles(0, 0, math.rad(90)) + Vector3.new(0, 0.2, 0)
+		can.Name = "Can"
+		can.Parent = workspace
+		game:GetService("Debris"):AddItem(can, 30)
+		busy = false
+	end)
+end
+
 local function decorate(p)
-	if p.Name:match("_Glow$") then                         -- подсветка холодильников и вывесок
+	if p.Name:match("_LED$") then                          -- тёплые LED-полосы лобби
+		local l = Instance.new("PointLight")
+		l.Color, l.Brightness, l.Range = Color3.fromRGB(255, 175, 95), 0.8, 8
+		l.Parent = p
+	elseif p.Name:match("_SpawnPad$") then                 -- коврик у ворот: точка появления игроков
+		local sp = Instance.new("SpawnLocation")
+		sp.Size = Vector3.new(p.Size.X * 0.8, 0.2, p.Size.Z * 0.8)
+		sp.CFrame = p.CFrame + Vector3.new(0, p.Size.Y / 2 + 0.1, 0)
+		sp.Transparency, sp.CanCollide, sp.Anchored, sp.Neutral = 1, false, true, true
+		sp.Duration = 0
+		local decal = sp:FindFirstChildOfClass("Decal")
+		if decal then decal:Destroy() end
+		sp.Parent = p.Parent
+	elseif p.Name:match("_Glow$") then                         -- подсветка холодильников и вывесок
 		local l = Instance.new("PointLight")
 		l.Color, l.Brightness, l.Range = Color3.fromRGB(215, 235, 255), 1.2, 10
 		l.Parent = p
@@ -754,6 +821,14 @@ local function setupModel(model)
 	end
 	for name, kind in pairs(BEHAVIORS) do          -- часы: стрелки и маятник
 		if kind == "hour" and model:FindFirstChild(name, true) then setupClock(model, itemOf(name)) end
+		if kind == "playercount" then
+			local b = model:FindFirstChild(name, true)
+			if b then setupPlayerCount(model, b) end
+		end
+		if kind == "vend" then
+			local b = model:FindFirstChild(name, true)
+			if b then setupVend(model, b) end
+		end
 		if kind == "pan" then
 			local b = model:FindFirstChild(name, true)
 			if b then setupPan(model, b) end
