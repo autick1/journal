@@ -63,6 +63,7 @@ end
 
 local function setup(model)
 	if rigs[model] or not model:IsA("Model") then return end
+	if model:FindFirstChild("LeftEar1", true) then return end   -- это существо: его двигает CreatureBody.client.lua
 	local hrp = model:FindFirstChild("HumanoidRootPart")
 	local head = model:FindFirstChild("Head")
 	if not (hrp and head) then return end
